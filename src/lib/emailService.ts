@@ -17,7 +17,7 @@ export interface EmailOtpParams {
   toEmail: string;
   passcode: string;
   time?: string;
-  purpose?: 'signup' | 'forgot_password';
+  purpose?: 'signup' | 'forgot_password' | 'signin' | 'login';
   name?: string;
 }
 
@@ -202,9 +202,18 @@ export async function sendPaymentProofEmail(data: EmailPaymentParams) {
  */
 export async function sendOtpEmail(data: EmailOtpParams) {
   const isForgot = data.purpose === 'forgot_password';
+  const isLogin = data.purpose === 'signin' || data.purpose === 'login';
   const subject = isForgot
     ? `Sohaib Agency Hub - Reset password code: ${data.passcode}`
+    : isLogin
+    ? `Sohaib Agency Hub - VIP Login Verification Code: ${data.passcode}`
     : `Sohaib Agency Hub - Verification code: ${data.passcode}`;
+
+  const message = isForgot
+    ? `Your VIP Password Reset code is ${data.passcode}. This code is valid for ${data.time || '15 minutes'}. If you did not request this, please disregard.`
+    : isLogin
+    ? `Your 1-time VIP Sign In verification code is ${data.passcode}. Valid for ${data.time || '15 minutes'}. Enter this code to sign in to your VIP Account.`
+    : `Welcome to Sohaib Agency Hub! Your VIP account registration verification code is ${data.passcode}. Valid for ${data.time || '15 minutes'}.`;
 
   return sendEmailViaRest({
     to_name: data.name || 'User',
@@ -220,9 +229,7 @@ export async function sendOtpEmail(data: EmailOtpParams) {
     passcode: data.passcode,
     time: data.time || '15 minutes',
     subject: subject,
-    message: isForgot
-      ? `Your VIP Password Reset code is ${data.passcode}. This code is valid for ${data.time || '15 minutes'}. If you did not request this, please disregard.`
-      : `Welcome to Sohaib Agency Hub! Your VIP account registration verification code is ${data.passcode}. Valid for ${data.time || '15 minutes'}.`,
+    message: message,
     date: new Date().toLocaleString('en-PK', { timeZone: 'Asia/Karachi' }),
   });
 }

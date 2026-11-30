@@ -66,7 +66,12 @@ export async function POST(req: Request) {
       );
     }
 
-    const cleanPurpose = purpose === 'forgot_password' ? 'forgot_password' : 'signup';
+    const cleanPurpose =
+      purpose === 'forgot_password'
+        ? 'forgot_password'
+        : purpose === 'signin' || purpose === 'login'
+        ? 'signin'
+        : 'signup';
 
     // ─────────────────────────────────────────────────────────────
     // 1. ACTION: SEND OTP
@@ -110,6 +115,31 @@ export async function POST(req: Request) {
             {
               success: false,
               error: 'No account registered with this email address. Please check your spelling or create an account.',
+            },
+            { status: 404 }
+          );
+        }
+      } else if (cleanPurpose === 'signin') {
+        const { data: existingProfile } = await supabaseAdmin
+          .from('profiles')
+          .select('id')
+          .eq('id', cleanEmail)
+          .maybeSingle();
+
+        let authFound = false;
+        if (!existingProfile) {
+          try {
+            const { data: userList } = await supabaseAdmin.auth.admin.listUsers();
+            const users = (userList?.users || []) as Array<{ id: string; email?: string }>;
+            authFound = users.some((u) => u.email?.toLowerCase() === cleanEmail);
+          } catch {}
+        }
+
+        if (!existingProfile && !authFound) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: 'No VIP account registered with this email. Please click "Create VIP Account" to sign up.',
             },
             { status: 404 }
           );
@@ -309,6 +339,71 @@ export async function POST(req: Request) {
             role: profile?.role || 'Regular Customer (Free)',
             balance: Number(profile?.balance || 0),
             status: profile?.status || 'active',
+            lastLoginAt: nowIso,
+          },
+        });
+      }
+
+      // Case C: 1-Time VIP Sign In Verification
+      if (cleanPurpose === 'signin') {
+        let { data: profile } = await supabaseAdmin
+          .from('profiles')
+          .select('*')
+          .eq('id', cleanEmail)
+          .maybeSingle();
+
+        if (!profile) {
+          const { data: profileByEmail } = await supabaseAdmin
+            .from('profiles')
+            .select('*')
+            .eq('email', cleanEmail)
+            .maybeSingle();
+          profile = profileByEmail;
+        }
+
+        if (profile) {
+          await supabaseAdmin
+            .from('profiles')
+            .update({
+              last_login_at: nowIso,
+              updated_at: nowIso,
+            })
+            .eq('id', profile.id);
+        } else {
+          const displayName = fullName?.trim() || cleanEmail.split('@')[0];
+          const insertRes = await supabaseAdmin
+            .from('profiles')
+            .insert({
+              id: cleanEmail,
+              full_name: displayName,
+              email: cleanEmail,
+              role: 'Regular Customer (Free)',
+              balance: 0,
+              status: 'active',
+              last_login_at: nowIso,
+              created_at: nowIso,
+              updated_at: nowIso,
+            })
+            .select()
+            .maybeSingle();
+          profile = insertRes?.data || {
+            id: cleanEmail,
+            full_name: displayName,
+            role: 'Regular Customer (Free)',
+            balance: 0,
+            status: 'active',
+          };
+        }
+
+        return NextResponse.json({
+          success: true,
+          message: 'VIP Sign In verified successfully! Welcome back.',
+          profile: {
+            id: profile.id || cleanEmail,
+            name: profile.full_name || cleanEmail.split('@')[0],
+            role: profile.role || 'Regular Customer (Free)',
+            balance: Number(profile.balance || 0),
+            status: profile.status || 'active',
             lastLoginAt: nowIso,
           },
         });

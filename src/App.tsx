@@ -612,7 +612,7 @@ export default function App({
   const [isGoogleAuthLoading, setIsGoogleAuthLoading] = useState<boolean>(false);
 
   // VIP Email OTP Security & Password Reset States
-  const [authView, setAuthView] = useState<'form' | 'otp_verify_signup' | 'forgot_request' | 'forgot_verify'>('form');
+  const [authView, setAuthView] = useState<'form' | 'otp_verify_signup' | 'otp_verify_signin' | 'forgot_request' | 'forgot_verify'>('form');
   const [otpEmail, setOtpEmail] = useState<string>('');
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
   const [otpVerificationToken, setOtpVerificationToken] = useState<string>('');
@@ -627,7 +627,7 @@ export default function App({
 
   // OTP Resend Countdown Timer
   useEffect(() => {
-    if ((authView === 'otp_verify_signup' || authView === 'forgot_verify') && otpCountdown > 0) {
+    if ((authView === 'otp_verify_signup' || authView === 'otp_verify_signin' || authView === 'forgot_verify') && otpCountdown > 0) {
       const timer = setInterval(() => {
         setOtpCountdown((prev) => (prev > 0 ? prev - 1 : 0));
       }, 1000);
@@ -1682,7 +1682,7 @@ export default function App({
   };
 
   // Dual Dispatch: Client Browser EmailJS SDK backup
-  const dispatchBrowserEmailJs = async (email: string, otp: string, purpose: 'signup' | 'forgot_password') => {
+  const dispatchBrowserEmailJs = async (email: string, otp: string, purpose: 'signup' | 'forgot_password' | 'signin' | 'login') => {
     const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || 'service_g4ph26t';
     const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || 'template_2cnajy8';
     const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || 'fVs-r1QBy4OrgmRtF';
@@ -1691,6 +1691,13 @@ export default function App({
     try {
       const emailjs = (await import('@emailjs/browser')).default;
       const isForgot = purpose === 'forgot_password';
+      const isLogin = purpose === 'signin' || purpose === 'login';
+      const subject = isForgot
+        ? `Sohaib Agency Hub - Reset password code: ${otp}`
+        : isLogin
+        ? `Sohaib Agency Hub - VIP Login Verification Code: ${otp}`
+        : `Sohaib Agency Hub - Verification code: ${otp}`;
+
       await emailjs.send(
         serviceId,
         templateId,
@@ -1704,10 +1711,12 @@ export default function App({
           reply_to: 'sohaibagencyhubofficial@gmail.com',
           passcode: otp,
           time: '15 minutes',
-          subject: isForgot
-            ? `Sohaib Agency Hub - Reset password code: ${otp}`
-            : `Sohaib Agency Hub - Verification code: ${otp}`,
-          message: `Your verification code is ${otp}. Valid for 15 minutes.`,
+          subject,
+          message: isForgot
+            ? `Your VIP Password Reset code is ${otp}. Valid for 15 minutes.`
+            : isLogin
+            ? `Your 1-time VIP Sign In verification code is ${otp}. Valid for 15 minutes. Enter this code to sign in.`
+            : `Your VIP registration verification code is ${otp}. Valid for 15 minutes.`,
         },
         publicKey
       );
@@ -1723,7 +1732,7 @@ export default function App({
     setIsOtpSending(true);
     playPopSound(720);
     try {
-      const purpose = authView === 'forgot_verify' ? 'forgot_password' : 'signup';
+      const purpose = authView === 'forgot_verify' ? 'forgot_password' : authView === 'otp_verify_signin' ? 'signin' : 'signup';
       const res = await fetch('/api/auth/otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1800,6 +1809,96 @@ export default function App({
     } catch {
       setIsOtpVerifying(false);
       showToast('Error verifying OTP code.');
+    }
+  };
+
+  // Request 1-Time VIP Sign In OTP
+  const handleSendSigninOtp = async () => {
+    const id = authIdentifier.trim().toLowerCase();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!id || !emailRegex.test(id)) {
+      showToast('Please enter your valid registered email address for Login OTP.');
+      return;
+    }
+    setIsOtpSending(true);
+    playPopSound(720);
+    try {
+      const res = await fetch('/api/auth/otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'send',
+          email: id,
+          purpose: 'signin',
+        }),
+      });
+      const data = await res.json();
+      setIsOtpSending(false);
+      if (!data.success) {
+        showToast(data.error || 'Failed to send Login OTP.');
+        return;
+      }
+      setOtpEmail(id);
+      setOtpVerificationToken(data.verificationToken);
+      setOtpExpiresAt(data.expiresAt);
+      setOtpCountdown(60);
+      setOtpDigits(['', '', '', '', '', '']);
+      const code = data.otpHint || (data.devNotice ? data.devNotice.replace('Code: ', '') : '');
+      if (code) {
+        setDevOtpCode(code);
+        dispatchBrowserEmailJs(id, code, 'signin');
+      }
+      setAuthView('otp_verify_signin');
+      playPopSound(860);
+      showToast(`📨 6-digit VIP Login OTP sent to ${id}!`);
+    } catch {
+      setIsOtpSending(false);
+      showToast('Network error while sending Login OTP.');
+    }
+  };
+
+  // Verify Sign In OTP and log user in
+  const handleVerifySigninOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = otpDigits.join('').trim();
+    if (code.length !== 6) {
+      showToast('Please enter all 6 digits of the OTP code.');
+      return;
+    }
+    setIsOtpVerifying(true);
+    try {
+      const res = await fetch('/api/auth/otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'verify',
+          email: otpEmail,
+          otp: code,
+          verificationToken: otpVerificationToken,
+          purpose: 'signin',
+        }),
+      });
+      const data = await res.json();
+      setIsOtpVerifying(false);
+      if (!data.success) {
+        playPopSound(420);
+        showToast(data.error || 'Invalid OTP code.');
+        return;
+      }
+      setVipUser({
+        name: data.profile.name || otpEmail.split('@')[0],
+        identifier: data.profile.id,
+      });
+      if (typeof data.profile.balance === 'number') {
+        setWalletBalance(data.profile.balance);
+      }
+      setAuthView('form');
+      setVipDashSubTab('overview');
+      playPopSound(920);
+      showToast(`🎉 Welcome back ${data.profile.name}! VIP Portal unlocked.`);
+    } catch {
+      setIsOtpVerifying(false);
+      showToast('Error verifying Login OTP code.');
     }
   };
 
@@ -5165,6 +5264,30 @@ export default function App({
                                     </>
                                   )}
                                 </button>
+
+                                {authMode === 'signin' && (
+                                  <div className="pt-1">
+                                    <button
+                                      type="button"
+                                      onClick={handleSendSigninOtp}
+                                      disabled={isOtpSending}
+                                      className="w-full py-2.5 px-3 rounded-2xl bg-white/95 hover:bg-pink-50/80 border border-pink-200 text-pink-700 font-extrabold text-xs flex items-center justify-center gap-2 transition-all shadow-sm hover:shadow cursor-pointer disabled:opacity-60 active:scale-[0.99]"
+                                    >
+                                      {isOtpSending ? (
+                                        <>
+                                          <i className="fa-solid fa-spinner fa-spin text-pink-600"></i>
+                                          <span>SENDING LOGIN OTP...</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <i className="fa-solid fa-envelope-circle-check text-pink-500"></i>
+                                          <span>Sign In with 1-Time Email OTP (No Password)</span>
+                                          <i className="fa-solid fa-bolt text-amber-500 text-[10px]"></i>
+                                        </>
+                                      )}
+                                    </button>
+                                  </div>
+                                )}
                               </div>
                             </form>
                           </div>
@@ -5173,15 +5296,15 @@ export default function App({
                         {/* ========================================================================= */}
                         {/* VIEW 2: SIGNUP EMAIL OTP VERIFICATION MODAL                               */}
                         {/* ========================================================================= */}
-                        {authView === 'otp_verify_signup' && (
-                          <form onSubmit={handleVerifySignupOtp} className="space-y-4 auth-portal-enter">
+                        {(authView === 'otp_verify_signup' || authView === 'otp_verify_signin') && (
+                          <form onSubmit={authView === 'otp_verify_signup' ? handleVerifySignupOtp : handleVerifySigninOtp} className="space-y-4 auth-portal-enter">
                             <div className="flex items-center gap-3 pb-1 border-b border-pink-200/70">
                               <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-pink-500 via-rose-500 to-purple-600 text-white flex items-center justify-center text-xl shadow-lg border-2 border-white flex-shrink-0 animate-pulse">
                                 <i className="fa-solid fa-envelope-circle-check text-amber-200"></i>
                               </div>
                               <div>
                                 <h3 className="text-lg sm:text-2xl font-extrabold text-slate-900 leading-tight">
-                                  Verify VIP Email ✉️
+                                  {authView === 'otp_verify_signup' ? 'Verify VIP Email ✉️' : 'Verify VIP Sign In ✉️'}
                                 </h3>
                                 <p className="text-[11px] sm:text-xs font-semibold text-slate-600 mt-0.5">
                                   6-digit OTP code sent to <span className="font-extrabold text-pink-600">{otpEmail}</span>
@@ -5285,7 +5408,7 @@ export default function App({
                                 ) : (
                                   <>
                                     <i className="fa-solid fa-circle-check text-amber-300"></i>
-                                    <span>COMPLETE REGISTRATION</span>
+                                    <span>{authView === 'otp_verify_signup' ? 'COMPLETE REGISTRATION' : 'SIGN IN TO VIP PORTAL'}</span>
                                     <i className="fa-solid fa-arrow-right text-xs ml-1"></i>
                                   </>
                                 )}
