@@ -1683,9 +1683,9 @@ export default function App({
 
   // Dual Dispatch: Client Browser EmailJS SDK backup
   const dispatchBrowserEmailJs = async (email: string, otp: string, purpose: 'signup' | 'forgot_password') => {
-    const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || 'service_ibfhu5p';
-    const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || 'template_j8ptyhc';
-    const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || 'JOmnn_zKJE0hryeum';
+    const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || 'service_g4ph26t';
+    const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || 'template_2cnajy8';
+    const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || 'fVs-r1QBy4OrgmRtF';
     if (!serviceId || !templateId || !publicKey) return;
 
     try {
@@ -1700,8 +1700,8 @@ export default function App({
           user_email: email,
           to_name: email.split('@')[0],
           from_name: 'Sohaib Agency Hub',
-          from_email: 'foraivelloging@gmail.com',
-          reply_to: 'foraivelloging@gmail.com',
+          from_email: 'sohaibagencyhubofficial@gmail.com',
+          reply_to: 'sohaibagencyhubofficial@gmail.com',
           passcode: otp,
           time: '15 minutes',
           subject: isForgot

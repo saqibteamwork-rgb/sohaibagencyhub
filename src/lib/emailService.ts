@@ -46,24 +46,24 @@ function getEmailCredentials() {
   const serviceId =
     process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID ||
     process.env.EMAILJS_SERVICE_ID ||
-    'service_ibfhu5p';
+    'service_g4ph26t';
   const templateId =
     process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID ||
     process.env.EMAILJS_TEMPLATE_ID ||
-    'template_j8ptyhc';
+    'template_2cnajy8';
   const publicKey =
     process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY ||
     process.env.EMAILJS_PUBLIC_KEY ||
     process.env.EMAILJS_USER_ID ||
-    'JOmnn_zKJE0hryeum';
+    'fVs-r1QBy4OrgmRtF';
   const privateKey =
     process.env.EMAILJS_PRIVATE_KEY ||
     process.env.EMAILJS_ACCESS_TOKEN ||
-    'Y2_ssXOkOUStyrAm9AVBE';
+    '93cFr9zeG7vFrdBp1APjK';
   const adminEmail =
     process.env.NEXT_PUBLIC_ADMIN_EMAIL ||
     process.env.ADMIN_EMAIL ||
-    'foraivelloging@gmail.com';
+    'sohaibagencyhubofficial@gmail.com';
 
   return { serviceId, templateId, publicKey, privateKey, adminEmail };
 }
@@ -216,7 +216,7 @@ export async function sendOtpEmail(data: EmailOtpParams) {
     to: data.toEmail,
     send_to: data.toEmail,
     from_name: 'Sohaib Agency Hub',
-    from_email: 'foraivelloging@gmail.com',
+    from_email: 'sohaibagencyhubofficial@gmail.com',
     passcode: data.passcode,
     time: data.time || '15 minutes',
     subject: subject,
