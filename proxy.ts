@@ -212,6 +212,8 @@ export function proxy(request: NextRequest) {
 
         // Read dynamically configured allowed domains from environment (for multiple client sales/clones)
         const envAllowedDomains = [
+        'sohaibagencyhub.site',
+        'www.sohaibagencyhub.site',
         'sohaibagencyhub.vercel.app',
         'localhost',
         '127.0.0.1',
@@ -282,7 +284,7 @@ export function proxy(request: NextRequest) {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net",
     "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:",
     "img-src 'self' data: blob: https: https://*.imagekit.io",
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.workers.dev https://api.wa.link https://*.imagekit.io https://upload.imagekit.io",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.workers.dev https://api.wa.link https://*.imagekit.io https://upload.imagekit.io https://api.emailjs.io https://api.emailjs.com",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

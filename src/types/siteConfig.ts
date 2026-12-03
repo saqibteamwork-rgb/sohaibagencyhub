@@ -591,6 +591,6 @@ export function deepMergeSiteConfig(raw: unknown): SiteSettingsConfig {
     },
     authorizedDomains: Array.isArray(obj.authorizedDomains) && obj.authorizedDomains.length > 0
       ? obj.authorizedDomains
-      : ['localhost', '127.0.0.1', 'sohaibagencyhub.vercel.app', 'mrsaqib242.vercel.app'],
+      : ['localhost', '127.0.0.1', 'sohaibagencyhub.site', 'www.sohaibagencyhub.site', 'sohaibagencyhub.vercel.app', 'mrsaqib242.vercel.app'],
   };
 }

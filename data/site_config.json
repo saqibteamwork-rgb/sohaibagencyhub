@@ -386,7 +386,8 @@
   "authorizedDomains": [
     "localhost",
     "127.0.0.1",
-    "sohaibagencyhub.vercel.app",
+    "sohaibagencyhub.site",
+    "www.sohaibagencyhub.site",
     "sohaibagencyhub.vercel.app",
     "mrsaqib242.vercel.app"
   ]

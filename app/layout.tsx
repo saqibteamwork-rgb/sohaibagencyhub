@@ -6,7 +6,7 @@ import { PwaInstallPrompt } from '@/src/components/PwaInstallPrompt';
 import { VisitorTelemetryTracker } from '@/src/components/VisitorTelemetryTracker';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APP_URL || 'https://sohaibagencyhub.vercel.app'),
+  metadataBase: new URL(process.env.APP_URL || 'https://sohaibagencyhub.site'),
   title: 'Sohaib Agency Hub — Digital & AI Services, SMM Store & Web Tools',
   description: 'Digital & AI Services, CapCut Pro, SMM Store & Web Tools by Sohaib Agency Hub.',
   manifest: '/manifest.json',
@@ -43,6 +43,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   const envAllowedDomains = [
+    'sohaibagencyhub.site',
+    'www.sohaibagencyhub.site',
     'sohaibagencyhub.vercel.app',
   ];
   const extraDomains = (
