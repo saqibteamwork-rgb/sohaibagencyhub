@@ -1,10 +1,10 @@
 // ============================================================================
-// MUHAMMAD SAQIB — SAQIB VISUALS HUB
+// SOHAIB AGENCY HUB
 // PWA SERVICE WORKER (OFFLINE CACHING + INSTANT APP ACCELERATION)
-// Version: 1.0.1
+// Version: 2.0.0
 // ============================================================================
 
-const CACHE_NAME = 'saqib-visuals-pwa-v1';
+const CACHE_NAME = 'sohaib-agency-pwa-v2';
 
 // Essential assets to cache immediately upon install
 const PRECACHE_ASSETS = [
@@ -99,20 +99,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML pages: Stale-while-revalidate for instantaneous loads
+  // HTML pages: Network-first so new deployments appear immediately, fallback to cache offline
   event.respondWith(
-    caches.match(request).then((cachedResponse) => {
-      const fetchPromise = fetch(request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const responseClone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, responseClone));
-          }
-          return networkResponse;
-        })
-        .catch(() => cachedResponse);
-
-      return cachedResponse || fetchPromise;
-    })
+    fetch(request)
+      .then((networkResponse) => {
+        if (networkResponse && networkResponse.status === 200) {
+          const responseClone = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, responseClone));
+        }
+        return networkResponse;
+      })
+      .catch(() => caches.match(request))
   );
 });
